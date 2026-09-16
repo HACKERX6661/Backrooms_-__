@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>The Backrooms - Level 0 to Poolrooms</title>
+    <title>The Backrooms - Level 0</title>
     <style>
         body, html {
             margin: 0;
@@ -12,7 +12,7 @@
             height: 100%;
             overflow: hidden;
             background-color: #000;
-            font-family: Arial, sans-serif;
+            font-family: 'Courier New', Courier, monospace;
             user-select: none;
         }
 
@@ -21,17 +21,22 @@
             height: 100%;
         }
 
+        #vignette {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            box-shadow: inset 0 0 100px rgba(0,0,0,0.8);
+            pointer-events: none;
+            z-index: 2;
+        }
+
         #instructions {
             position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
+            top: 0; left: 0; width: 100%; height: 100%;
             display: flex;
             flex-direction: column;
             justify-content: center;
             align-items: center;
-            background: rgba(0, 0, 0, 0.85);
+            background: rgba(5, 5, 2, 0.92);
             color: #d4cfb4;
             text-align: center;
             cursor: pointer;
@@ -39,49 +44,46 @@
         }
 
         #instructions h1 {
-            font-size: 3em;
-            margin-bottom: 10px;
-            letter-spacing: 5px;
-            color: #e6c85e;
-            text-shadow: 0 0 10px rgba(230, 200, 94, 0.5);
+            font-size: 3.5em;
+            margin-bottom: 5px;
+            letter-spacing: 8px;
+            color: #d8c25a;
+            text-shadow: 0 0 15px rgba(216, 194, 90, 0.4);
         }
 
         #ui-layer {
             position: absolute;
-            bottom: 20px;
-            left: 20px;
+            bottom: 25px;
+            left: 25px;
             z-index: 5;
             display: flex;
             flex-direction: column;
-            gap: 10px;
+            gap: 8px;
             pointer-events: none;
         }
 
         .bar-container {
-            width: 200px;
-            height: 16px;
-            background: rgba(0, 0, 0, 0.6);
-            border: 2px solid #555;
-            border-radius: 4px;
-            overflow: hidden;
+            width: 180px;
+            height: 12px;
+            background: rgba(0, 0, 0, 0.7);
+            border: 1px solid #444;
+            box-shadow: 0 0 5px rgba(0,0,0,0.8);
         }
 
         .bar-fill {
             height: 100%;
             width: 100%;
-            transition: width 0.1s linear;
+            transition: width 0.1s ease-out;
         }
 
-        #hp-fill { background-color: #ff3333; }
-        #stamina-fill { background-color: #33cc33; }
+        #hp-fill { background-color: #aa2222; }
+        #stamina-fill { background-color: #22aa44; }
 
         #crosshair {
             position: absolute;
-            top: 50%;
-            left: 50%;
-            width: 6px;
-            height: 6px;
-            background-color: rgba(255, 255, 255, 0.4);
+            top: 50%; left: 50%;
+            width: 4px; height: 4px;
+            background-color: rgba(255, 255, 255, 0.3);
             border-radius: 50%;
             transform: translate(-50%, -50%);
             pointer-events: none;
@@ -90,42 +92,43 @@
 
         #game-over {
             position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: rgba(139, 0, 0, 0.8);
-            color: #fff;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(20, 0, 0, 0.95);
+            color: #ff3333;
             display: none;
             flex-direction: column;
             justify-content: center;
             align-items: center;
             font-size: 2em;
             z-index: 20;
+            letter-spacing: 4px;
         }
     </style>
 </head>
 <body>
 
+    <div id="vignette"></div>
+
     <div id="instructions">
-        <h1>THE BACKROOMS</h1>
-        <p><strong>Klicke, um zu starten</strong></p>
+        <h1>LEVEL 0</h1>
+        <p style="color: #888;">THE MONO-YELLOW</p>
+        <br>
+        <p><strong>[ KLICKE ZUM STARTEN ]</strong></p>
         <br>
         <p>W, A, S, D — Bewegen</p>
-        <p>Maus — Umsehen</p>
         <p>Shift — Sprinten</p>
-        <p>Finde den Ausgang...</p>
+        <p>Finde den Ausweg...</p>
     </div>
 
     <div id="game-over">
-        <h1>DU BIST GESTORBEN</h1>
-        <p>Lade die Seite neu, um es erneut zu versuchen.</p>
+        <h1>DU WURDEST ERWISCHT</h1>
+        <p style="font-size: 0.5em; color: #aaa; margin-top: 20px;">Lade die Seite neu (F5)</p>
     </div>
 
     <div id="ui-layer">
-        <div style="color: #fff; font-size: 12px; font-weight: bold;">GESUNDHEIT</div>
+        <div style="color: #aaa; font-size: 10px; letter-spacing: 1px;">GESUNDHEIT</div>
         <div class="bar-container"><div id="hp-fill" class="bar-fill"></div></div>
-        <div style="color: #fff; font-size: 12px; font-weight: bold;">AUSDAUER</div>
+        <div style="color: #aaa; font-size: 10px; letter-spacing: 1px;">AUSDAUER</div>
         <div class="bar-container"><div id="stamina-fill" class="bar-fill"></div></div>
     </div>
 
@@ -136,7 +139,7 @@
     <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/PointerLockControls.js"></script>
 
     <script>
-        // --- SCENE SETUP ---
+        // --- SCENE & GRAPHICS SETUP ---
         const container = document.getElementById('canvas-container');
         const instructions = document.getElementById('instructions');
         const hpFill = document.getElementById('hp-fill');
@@ -144,76 +147,160 @@
         const gameOverScreen = document.getElementById('game-over');
 
         const scene = new THREE.Scene();
-        scene.background = new THREE.Color(0x050505);
-        scene.fog = new THREE.FogExp2(0x1a1810, 0.12);
+        scene.background = new THREE.Color(0x0a0905);
+        scene.fog = new THREE.FogExp2(0x12100a, 0.09);
 
-        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 100);
-        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 50);
+        const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
         renderer.setSize(window.innerWidth, window.innerHeight);
-        renderer.setPixelRatio(window.devicePixelRatio);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
         container.appendChild(renderer.domElement);
 
         const controls = new THREE.PointerLockControls(camera, document.body);
 
-        let audioCtx, ambientGain;
+        // --- REALISTISCHES LEUCHTSTOFFRÖHREN-BRUMMEN (SOUND) ---
+        let audioCtx;
+        function startAmbience() {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            
+            // Tiefes Netzbrummen (50Hz Low-Frequency Hum)
+            const humOsc = audioCtx.createOscillator();
+            const humGain = audioCtx.createGain();
+            const humFilter = audioCtx.createBiquadFilter();
+            
+            humOsc.type = 'sawtooth';
+            humOsc.frequency.setValueAtTime(50, audioCtx.currentTime); // 50 Hz Wechselstrom-Brummen
+            
+            humFilter.type = 'lowpass';
+            humFilter.frequency.setValueAtTime(180, audioCtx.currentTime);
+            
+            humGain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+
+            humOsc.connect(humFilter);
+            humFilter.connect(humGain);
+            humGain.connect(audioCtx.destination);
+            humOsc.start();
+
+            // Sub-Bass für Unbehagen
+            const subOsc = audioCtx.createOscillator();
+            const subGain = audioCtx.createGain();
+            subOsc.type = 'sine';
+            subOsc.frequency.setValueAtTime(35, audioCtx.currentTime);
+            subGain.gain.setValueAtTime(0.12, audioCtx.currentTime);
+            subOsc.connect(subGain);
+            subGain.connect(audioCtx.destination);
+            subOsc.start();
+        }
+
         instructions.addEventListener('click', () => {
             controls.lock();
             if (!audioCtx) startAmbience();
         });
 
         controls.addEventListener('lock', () => { instructions.style.display = 'none'; });
-        controls.addEventListener('unlock', () => { 
-            if (hp > 0) instructions.style.display = 'flex'; 
-        });
+        controls.addEventListener('unlock', () => { if (hp > 0) instructions.style.display = 'flex'; });
 
         scene.add(controls.getObject());
 
-        // --- AUDIO AMBIENCE (Leuchtstoffröhren-Brummen) ---
-        function startAmbience() {
-            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-            
-            // Oscillator für tiefes Brummen
-            const osc = audioCtx.createOscillator();
-            const gain = audioCtx.createGain();
-            osc.type = 'sawtooth';
-            osc.frequency.setValueAtTime(50, audioCtx.currentTime);
-            gain.gain.setValueAtTime(0.05, audioCtx.currentTime);
-            
-            osc.connect(gain);
-            gain.connect(audioCtx.destination);
-            osc.start();
-        }
+        // --- TASCHENLAMPE ---
+        const flashlight = new THREE.SpotLight(0xfffaed, 2.5, 18, Math.PI / 5, 0.4, 1);
+        flashlight.castShadow = true;
+        flashlight.shadow.mapSize.width = 1024;
+        flashlight.shadow.mapSize.height = 1024;
+        camera.add(flashlight);
+        flashlight.position.set(0.2, -0.2, 0);
+        flashlight.target = camera;
 
-        // --- STATS ---
-        let hp = 100;
-        let stamina = 100;
-        const maxStamina = 100;
-
-        // --- TEXTURES & MATERIALS ---
-        function createTexture(color, noiseColor) {
+        // --- PROZEDURALE TEXTUREN (ORIGINAL CHEVRON MUSTER) ---
+        
+        // Backrooms Tapeten-Muster (Pfeile/Chevrons)
+        function createWallpaperTexture() {
             const canvas = document.createElement('canvas');
-            canvas.width = 128; canvas.height = 128;
+            canvas.width = 256; canvas.height = 256;
             const ctx = canvas.getContext('2d');
-            ctx.fillStyle = color; ctx.fillRect(0, 0, 128, 128);
-            for (let i = 0; i < 1000; i++) {
-                ctx.fillStyle = noiseColor;
-                ctx.fillRect(Math.random() * 128, Math.random() * 128, 2, 2);
+
+            // Grundton Gelb/Gelbbraun
+            ctx.fillStyle = '#a89842';
+            ctx.fillRect(0, 0, 256, 256);
+
+            // Feines Rauschen
+            for (let i = 0; i < 4000; i++) {
+                ctx.fillStyle = Math.random() > 0.5 ? '#968738' : '#b2a248';
+                ctx.fillRect(Math.random() * 256, Math.random() * 256, 2, 2);
             }
-            const tex = new THREE.CanvasTexture(canvas);
-            tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.RepeatWrapping;
-            return tex;
+
+            // Chevron-Pfeile zeichnen (exakt wie auf deinem Referenzbild)
+            ctx.strokeStyle = '#6e6223';
+            ctx.lineWidth = 4;
+
+            const cols = 8;
+            const spacingX = 256 / cols;
+
+            for (let x = 0; x <= 256; x += spacingX) {
+                // Vertikale Trennlinie
+                ctx.beginPath();
+                ctx.moveTo(x, 0); ctx.lineTo(x, 256);
+                ctx.stroke();
+
+                // Pfeile nach oben ( Chevron ^ )
+                for (let y = -20; y < 280; y += 32) {
+                    ctx.beginPath();
+                    ctx.moveTo(x - 12, y + 12);
+                    ctx.lineTo(x, y);
+                    ctx.lineTo(x + 12, y + 12);
+                    ctx.stroke();
+                }
+            }
+
+            const texture = new THREE.CanvasTexture(canvas);
+            texture.wrapS = THREE.RepeatWrapping;
+            texture.wrapT = THREE.RepeatWrapping;
+            texture.repeat.set(1, 1);
+            return texture;
         }
 
-        const wallMat = new THREE.MeshStandardMaterial({ map: createTexture('#b8a644', '#a39238'), roughness: 0.8 });
-        const carpetMat = new THREE.MeshStandardMaterial({ map: createTexture('#5c5232', '#4a4227'), roughness: 0.9 });
-        const ceilingMat = new THREE.MeshStandardMaterial({ color: 0xcccccc, roughness: 0.5 });
-        const poolTileMat = new THREE.MeshStandardMaterial({ color: 0xe0ffff, roughness: 0.1 });
-        const waterMat = new THREE.MeshStandardMaterial({ color: 0x00ffff, transparent: true, opacity: 0.6, roughness: 0.1 });
+        // Teppich-Textur mit Wasserflecken
+        function createCarpetTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 512; canvas.height = 512;
+            const ctx = canvas.getContext('2d');
+
+            ctx.fillStyle = '#4a4228';
+            ctx.fillRect(0, 0, 512, 512);
+
+            for (let i = 0; i < 15000; i++) {
+                ctx.fillStyle = Math.random() > 0.5 ? '#3b341d' : '#595033';
+                ctx.fillRect(Math.random() * 512, Math.random() * 512, 2, 2);
+            }
+
+            // Feuchte dunkle Flecken
+            for (let i = 0; i < 10; i++) {
+                ctx.fillStyle = 'rgba(25, 20, 10, 0.4)';
+                ctx.beginPath();
+                ctx.arc(Math.random()*512, Math.random()*512, 20 + Math.random()*40, 0, Math.PI*2);
+                ctx.fill();
+            }
+
+            const texture = new THREE.CanvasTexture(canvas);
+            texture.wrapS = THREE.RepeatWrapping;
+            texture.wrapT = THREE.RepeatWrapping;
+            texture.repeat.set(20, 20);
+            return texture;
+        }
+
+        const wallTexture = createWallpaperTexture();
+        const carpetTexture = createCarpetTexture();
+
+        const wallMat = new THREE.MeshStandardMaterial({ map: wallTexture, roughness: 0.85 });
+        const carpetMat = new THREE.MeshStandardMaterial({ map: carpetTexture, roughness: 0.95 });
+        const ceilingMat = new THREE.MeshStandardMaterial({ color: 0x999988, roughness: 0.6 });
 
         // --- MAP GENERATION ---
         const MAP_SIZE = 15;
         const GRID_UNIT = 4;
-        const WALL_HEIGHT = 3;
+        const WALL_HEIGHT = 3.2;
         const wallBoxes = [];
         let isPoolrooms = false;
 
@@ -231,7 +318,7 @@
             [1,1,1,0,1,1,1,1,1,1,0,1,1,0,1],
             [1,0,0,0,1,0,0,0,0,1,0,0,0,0,1],
             [1,0,1,1,1,0,1,1,0,1,1,1,1,0,1],
-            [1,0,0,0,0,0,0,1,0,0,0,0,0,2,1], // 2 = Ausgang
+            [1,0,0,0,0,0,0,1,0,0,0,0,0,2,1],
             [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
         ];
 
@@ -243,6 +330,7 @@
         const floor = new THREE.Mesh(floorGeo, carpetMat);
         floor.rotation.x = -Math.PI / 2;
         floor.position.set((MAP_SIZE * GRID_UNIT)/2 - GRID_UNIT/2, 0, (MAP_SIZE * GRID_UNIT)/2 - GRID_UNIT/2);
+        floor.receiveShadow = true;
         levelGroup.add(floor);
 
         const ceiling = new THREE.Mesh(floorGeo, ceilingMat);
@@ -261,34 +349,43 @@
                 if (map[r][c] === 1) {
                     const wall = new THREE.Mesh(wallGeo, wallMat);
                     wall.position.set(x, WALL_HEIGHT / 2, z);
+                    wall.castShadow = true;
+                    wall.receiveShadow = true;
                     levelGroup.add(wall);
                     wallBoxes.push(new THREE.Box3().setFromObject(wall));
                 } else if (map[r][c] === 2) {
-                    // EXIT DOOR
                     const doorGeo = new THREE.BoxGeometry(GRID_UNIT * 0.8, WALL_HEIGHT * 0.9, 0.2);
-                    const doorMat = new THREE.MeshStandardMaterial({ color: 0x331100 });
+                    const doorMat = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.3 });
                     exitDoor = new THREE.Mesh(doorGeo, doorMat);
                     exitDoor.position.set(x, WALL_HEIGHT / 2, z);
                     levelGroup.add(exitDoor);
-                } else if (Math.random() < 0.1) {
-                    const light = new THREE.PointLight(0xffeedd, 0.8, 8);
-                    light.position.set(x, WALL_HEIGHT - 0.2, z);
+                } else if (Math.random() < 0.12) {
+                    // Deckenleuchte
+                    const light = new THREE.PointLight(0xffebb3, 0.9, 7);
+                    light.position.set(x, WALL_HEIGHT - 0.1, z);
                     levelGroup.add(light);
+
+                    const lampGeo = new THREE.BoxGeometry(1.4, 0.05, 0.7);
+                    const lampMat = new THREE.MeshBasicMaterial({ color: 0xfffae6 });
+                    const lamp = new THREE.Mesh(lampGeo, lampMat);
+                    lamp.position.set(x, WALL_HEIGHT - 0.02, z);
+                    levelGroup.add(lamp);
                 }
             }
         }
 
-        const ambientLight = new THREE.AmbientLight(0x333322, 1.2);
+        const ambientLight = new THREE.AmbientLight(0x221f15, 0.6);
         scene.add(ambientLight);
 
         // --- ITEMS (ALMOND WATER) ---
         const almondWaters = [];
-        const bottleGeo = new THREE.CylinderGeometry(0.1, 0.1, 0.4, 8);
-        const bottleMat = new THREE.MeshStandardMaterial({ color: 0xddddbb, transparent: true, opacity: 0.8 });
+        const bottleGeo = new THREE.CylinderGeometry(0.08, 0.08, 0.35, 12);
+        const bottleMat = new THREE.MeshStandardMaterial({ color: 0xd4c28d, roughness: 0.2, transparent: true, opacity: 0.85 });
 
         function spawnAlmondWater(x, z) {
             const bottle = new THREE.Mesh(bottleGeo, bottleMat);
-            bottle.position.set(x, 0.2, z);
+            bottle.position.set(x, 0.18, z);
+            bottle.castShadow = true;
             levelGroup.add(bottle);
             almondWaters.push(bottle);
         }
@@ -297,27 +394,33 @@
         spawnAlmondWater(GRID_UNIT * 5, GRID_UNIT * 5);
         spawnAlmondWater(GRID_UNIT * 9, GRID_UNIT * 3);
 
-        // --- MONSTER ---
-        const monsterGeo = new THREE.CylinderGeometry(0.4, 0.1, 2.2, 8);
-        const monsterMat = new THREE.MeshBasicMaterial({ color: 0x000000 });
-        const monster = new THREE.Mesh(monsterGeo, monsterMat);
-        monster.position.set(GRID_UNIT * 11, 1.1, GRID_UNIT * 11);
-        levelGroup.add(monster);
+        // --- MONSTER (BACTERIA ENTITY) ---
+        const monsterGroup = new THREE.Group();
+        const bodyGeo = new THREE.CylinderGeometry(0.15, 0.1, 2.4, 8);
+        const monsterMat = new THREE.MeshStandardMaterial({ color: 0x080808, roughness: 0.9 });
+        const body = new THREE.Mesh(bodyGeo, monsterMat);
+        body.position.y = 1.2;
+        monsterGroup.add(body);
 
-        // Augen für das Monster
-        const eyeGeo = new THREE.SphereGeometry(0.05, 8, 8);
+        // Glühende rote Augen
+        const eyeGeo = new THREE.SphereGeometry(0.04, 8, 8);
         const eyeMat = new THREE.MeshBasicMaterial({ color: 0xff0000 });
         const eye1 = new THREE.Mesh(eyeGeo, eyeMat);
         const eye2 = new THREE.Mesh(eyeGeo, eyeMat);
-        eye1.position.set(0.15, 0.8, 0.35);
-        eye2.position.set(-0.15, 0.8, 0.35);
-        monster.add(eye1);
-        monster.add(eye2);
+        eye1.position.set(0.1, 2.1, 0.12);
+        eye2.position.set(-0.1, 2.1, 0.12);
+        monsterGroup.add(eye1);
+        monsterGroup.add(eye2);
+
+        monsterGroup.position.set(GRID_UNIT * 11, 0, GRID_UNIT * 11);
+        levelGroup.add(monsterGroup);
 
         // --- PLAYER CONTROLS & PHYSICS ---
         controls.getObject().position.set(GRID_UNIT * 1.5, 1.6, GRID_UNIT * 1.5);
 
         let moveForward = false, moveBackward = false, moveLeft = false, moveRight = false, isSprinting = false;
+        let hp = 100, stamina = 100;
+        const maxStamina = 100;
 
         document.addEventListener('keydown', (e) => {
             switch (e.code) {
@@ -339,7 +442,7 @@
             }
         });
 
-        const playerRadius = 0.4;
+        const playerRadius = 0.35;
         function checkCollision(newPos) {
             const playerBox = new THREE.Box3(
                 new THREE.Vector3(newPos.x - playerRadius, 0, newPos.z - playerRadius),
@@ -355,17 +458,19 @@
         // --- TRANSITION TO POOLROOMS ---
         function convertToPoolrooms() {
             isPoolrooms = true;
-            scene.fog.color.setHex(0xa0e0e0);
-            scene.fog.density = 0.05;
-            scene.background.setHex(0x80c0c0);
+            scene.fog.color.setHex(0xa0e6e6);
+            scene.fog.density = 0.04;
+            scene.background.setHex(0x70c0c0);
 
-            // Ändere Materialien
+            const poolTileMat = new THREE.MeshStandardMaterial({ color: 0xf0ffff, roughness: 0.1 });
+            const waterMat = new THREE.MeshStandardMaterial({ color: 0x00e5ff, transparent: true, opacity: 0.55, roughness: 0.05 });
+
             floor.material = waterMat;
-            floor.position.y = 0.2; // Wasserhöhe
+            floor.position.y = 0.3; // Wasserstand
             
             const poolFloor = new THREE.Mesh(floorGeo, poolTileMat);
             poolFloor.rotation.x = -Math.PI / 2;
-            poolFloor.position.set((MAP_SIZE * GRID_UNIT)/2 - GRID_UNIT/2, -0.5, (MAP_SIZE * GRID_UNIT)/2 - GRID_UNIT/2);
+            poolFloor.position.set((MAP_SIZE * GRID_UNIT)/2 - GRID_UNIT/2, -0.6, (MAP_SIZE * GRID_UNIT)/2 - GRID_UNIT/2);
             scene.add(poolFloor);
 
             ceiling.material = poolTileMat;
@@ -373,15 +478,15 @@
             wallMat.color.setHex(0xffffff);
             wallMat.roughness = 0.1;
 
-            // Entferne Monster und Tür
-            levelGroup.remove(monster);
+            levelGroup.remove(monsterGroup);
             if (exitDoor) levelGroup.remove(exitDoor);
 
             ambientLight.color.setHex(0xffffff);
-            ambientLight.intensity = 1.5;
+            ambientLight.intensity = 1.8;
+            flashlight.intensity = 0.5;
         }
 
-        // --- GAME LOOP ---
+        // --- MAIN GAME LOOP ---
         let prevTime = performance.now();
         const velocity = new THREE.Vector3();
         const direction = new THREE.Vector3();
@@ -393,11 +498,11 @@
             if (controls.isLocked && hp > 0) {
                 const delta = (time - prevTime) / 1000;
 
-                // STAMINA SYSTEM
+                // STAMINA
                 if (isSprinting && (moveForward || moveBackward || moveLeft || moveRight) && stamina > 0) {
-                    stamina = Math.max(0, stamina - 30 * delta);
+                    stamina = Math.max(0, stamina - 35 * delta);
                 } else {
-                    stamina = Math.min(maxStamina, stamina + 15 * delta);
+                    stamina = Math.min(maxStamina, stamina + 18 * delta);
                 }
                 staminaFill.style.width = (stamina / maxStamina * 100) + '%';
 
@@ -409,29 +514,41 @@
                 direction.x = Number(moveRight) - Number(moveLeft);
                 direction.normalize();
 
-                const speed = (isSprinting && stamina > 0) ? 12.0 : 6.0;
+                const speed = (isSprinting && stamina > 0) ? 10.0 : 5.5;
 
                 if (moveForward || moveBackward) velocity.z -= direction.z * speed * 10.0 * delta;
                 if (moveLeft || moveRight) velocity.x -= direction.x * speed * 10.0 * delta;
 
                 const playerObj = controls.getObject();
-                const oldPos = playerObj.position.clone();
+                
+                // KOLLISION & BEWEGUNG (X & Z getrennt)
+                const oldX = playerObj.position.x;
+                const oldZ = playerObj.position.z;
 
                 playerObj.translateX(-velocity.x * delta);
-                if (checkCollision(playerObj.position)) playerObj.position.x = oldPos.x;
+                if (checkCollision(playerObj.position)) playerObj.position.x = oldX;
 
                 playerObj.translateZ(velocity.z * delta);
-                if (checkCollision(playerObj.position)) playerObj.position.z = oldPos.z;
+                if (checkCollision(playerObj.position)) playerObj.position.z = oldZ;
 
-                // MONSTER AI (Nur in Level 0)
+                // FIX: STRIKTE SCHWERKRAFT / VERHINDERT FLIEGEN
+                playerObj.position.y = 1.6;
+
+                // HEAD BOBBING (Kamera-Wackeln beim Gehen)
+                if (moveForward || moveBackward || moveLeft || moveRight) {
+                    const bobSpeed = isSprinting ? 12 : 8;
+                    playerObj.position.y = 1.6 + Math.sin(time * 0.001 * bobSpeed) * 0.04;
+                }
+
+                // MONSTER AI
                 if (!isPoolrooms) {
-                    const distToPlayer = monster.position.distanceTo(playerObj.position);
-                    if (distToPlayer < 12) {
-                        monster.lookAt(playerObj.position.x, monster.position.y, playerObj.position.z);
-                        monster.translateZ(3.5 * delta);
+                    const distToPlayer = monsterGroup.position.distanceTo(playerObj.position);
+                    if (distToPlayer < 14) {
+                        monsterGroup.lookAt(playerObj.position.x, 0, playerObj.position.z);
+                        monsterGroup.translateZ(3.8 * delta);
 
-                        if (distToPlayer < 1.2) {
-                            hp = Math.max(0, hp - 40 * delta);
+                        if (distToPlayer < 1.3) {
+                            hp = Math.max(0, hp - 50 * delta);
                             hpFill.style.width = hp + '%';
                             if (hp <= 0) {
                                 controls.unlock();
@@ -444,14 +561,14 @@
                 // ALMOND WATER PICKUP
                 for (let i = almondWaters.length - 1; i >= 0; i--) {
                     if (playerObj.position.distanceTo(almondWaters[i].position) < 1.2) {
-                        hp = Math.min(100, hp + 30);
+                        hp = Math.min(100, hp + 35);
                         hpFill.style.width = hp + '%';
                         levelGroup.remove(almondWaters[i]);
                         almondWaters.splice(i, 1);
                     }
                 }
 
-                // EXIT CHECK (POOLROOMS TRIGGER)
+                // EXiT TRIGGER
                 if (!isPoolrooms && exitDoor && playerObj.position.distanceTo(exitDoor.position) < 1.5) {
                     convertToPoolrooms();
                 }
