@@ -1,655 +1,705 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>iditevzop1.com — HACKERX6661 Hub</title>
+  <title>Liminal Infinite — Backrooms 3D</title>
   <style>
-    :root {
-      --bg-1: #070b14;
-      --bg-2: #0d1528;
-      --card: rgba(18, 27, 48, 0.72);
-      --card-hover: rgba(26, 39, 68, 0.94);
-      --border: rgba(148, 163, 184, 0.16);
-      --border-hover: rgba(56, 189, 248, 0.6);
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --accent: #38bdf8;
-      --accent-2: #818cf8;
-      --ok: #34d399;
-      --warn: #fbbf24;
-      --bad: #f87171;
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: #09090b; color: #f4f4f5;
+      font-family: 'DM Sans', system-ui, -apple-system, sans-serif;
+      user-select: none;
     }
-
-    * {
-      box-sizing: border-box;
+    #viewport { position: fixed; inset: 0; }
+    canvas { display: block; width: 100%; height: 100%; }
+    .hud-shadow { text-shadow: 0 1px 3px rgba(0,0,0,0.85), 0 0 12px rgba(0,0,0,0.6); }
+    .mono-num { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums; }
+    .overlay {
+      position: fixed; inset: 0; pointer-events: none; z-index: 10;
+      display: flex; flex-direction: column; justify-content: space-between;
+      padding: 24px;
     }
-
-    body {
-      margin: 0;
-      min-height: 100vh;
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      color: var(--text);
-      background:
-        radial-gradient(circle at 15% 15%, rgba(56, 189, 248, 0.16), transparent 38%),
-        radial-gradient(circle at 85% 20%, rgba(129, 140, 248, 0.16), transparent 40%),
-        linear-gradient(160deg, var(--bg-1) 0%, var(--bg-2) 100%);
-      padding: 2.5rem 1.25rem 4rem;
+    .interactive { pointer-events: auto; }
+    .hidden { display: none !important; }
+    .title-screen {
+      position: fixed; inset: 0; z-index: 20;
+      display: flex; flex-direction: column; justify-content: space-between;
+      padding: 40px 48px;
+      background: linear-gradient(90deg, rgba(9,9,11,0.84) 0%, rgba(9,9,11,0.52) 48%, rgba(9,9,11,0.18) 100%);
     }
-
-    .wrap {
-      max-width: 1080px;
-      margin: 0 auto;
+    .title-card { max-width: 520px; }
+    h1 { font-size: clamp(2.4rem, 4.5vw, 3.8rem); font-weight: 700; letter-spacing: -0.02em; line-height: 1.02; color: #fafafa; }
+    .meta-line { margin-top: 12px; font-size: 13px; color: #a1a1aa; letter-spacing: 0.04em; }
+    .desc { margin-top: 18px; font-size: 15px; line-height: 1.6; color: #d4d4d8; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+    button {
+      font: inherit; cursor: pointer; border-radius: 6px; border: 1px solid rgba(255,255,255,0.16);
+      background: rgba(24,24,27,0.86); color: #e4e4e7; padding: 9px 14px; font-size: 13px; font-weight: 500;
+      transition: background 150ms ease, border-color 150ms ease, transform 120ms ease;
     }
-
-    header {
-      display: flex;
-      flex-direction: column;
-      gap: 0.6rem;
-      margin-bottom: 1.75rem;
+    button:hover { background: rgba(39,39,42,0.95); border-color: rgba(255,255,255,0.34); }
+    button.active { background: #f4f4f5; color: #09090b; border-color: #f4f4f5; }
+    button.primary {
+      background: #e6c86e; color: #181408; border-color: #f3dc8f;
+      padding: 12px 24px; font-size: 15px; font-weight: 700;
     }
-
-    .top-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.5rem;
-      width: fit-content;
-      padding: 0.32rem 0.75rem;
-      border-radius: 999px;
-      font-size: 0.78rem;
-      font-weight: 600;
-      letter-spacing: 0.03em;
-      color: var(--accent);
-      background: rgba(56, 189, 248, 0.12);
-      border: 1px solid rgba(56, 189, 248, 0.28);
+    button.primary:hover { background: #f3dc8f; }
+    .controls-hint { font-size: 12px; color: #a1a1aa; letter-spacing: 0.03em; }
+    .hud-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+    .hud-bottom { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; }
+    .hud-panel {
+      background: rgba(9,9,11,0.72); border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 8px; padding: 12px 16px;
     }
-
-    .dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: var(--ok);
-      box-shadow: 0 0 10px var(--ok);
+    .kicker { font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: #a1a1aa; }
+    .hero-val { font-size: 24px; font-weight: 700; color: #fafafa; line-height: 1.1; }
+    .bar-track { width: 170px; height: 6px; background: rgba(255,255,255,0.14); border-radius: 3px; overflow: hidden; margin-top: 5px; }
+    .bar-fill { height: 100%; transition: width 120ms linear; }
+    .crosshair {
+      position: fixed; left: 50%; top: 50%; width: 6px; height: 6px;
+      margin: -3px 0 0 -3px; border-radius: 50%; background: rgba(255,255,255,0.65);
+      box-shadow: 0 0 0 1px rgba(0,0,0,0.5); pointer-events: none; z-index: 12;
     }
-
-    h1 {
-      margin: 0;
-      font-size: clamp(1.9rem, 4vw, 2.6rem);
-      font-weight: 800;
-      letter-spacing: -0.02em;
-      background: linear-gradient(90deg, #ffffff 0%, #bae6fd 55%, #c7d2fe 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 30; background: rgba(9,9,11,0.78);
+      display: flex; align-items: center; justify-content: center; padding: 24px;
     }
-
-    .sub {
-      margin: 0;
-      color: var(--muted);
-      font-size: 0.98rem;
+    .modal-card {
+      width: 100%; max-width: 440px; background: #121215;
+      border: 1px solid rgba(255,255,255,0.14); border-radius: 10px; padding: 28px;
     }
-
-    .controls {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.75rem;
-      align-items: center;
-      margin-bottom: 1.75rem;
-    }
-
-    .search-box {
-      position: relative;
-      flex: 1 1 280px;
-    }
-
-    .search-box svg {
-      position: absolute;
-      left: 0.9rem;
-      top: 50%;
-      transform: translateY(-50%);
-      width: 18px;
-      height: 18px;
-      color: var(--muted);
-      pointer-events: none;
-    }
-
-    .search {
-      width: 100%;
-      padding: 0.78rem 1rem 0.78rem 2.65rem;
-      border-radius: 12px;
-      border: 1px solid var(--border);
-      background: rgba(15, 23, 42, 0.8);
-      backdrop-filter: blur(12px);
-      color: var(--text);
-      font-size: 0.96rem;
-      outline: none;
-      transition: border-color 0.15s ease, box-shadow 0.15s ease;
-    }
-
-    .search:focus {
-      border-color: var(--accent);
-      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.15);
-    }
-
-    .filters {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.45rem;
-    }
-
-    .filter-btn {
-      padding: 0.58rem 0.9rem;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: rgba(15, 23, 42, 0.65);
-      color: var(--muted);
-      font-size: 0.85rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.15s ease;
-    }
-
-    .filter-btn:hover {
-      color: var(--text);
-      border-color: rgba(148, 163, 184, 0.35);
-    }
-
-    .filter-btn.active {
-      color: #07101f;
-      background: var(--accent);
-      border-color: var(--accent);
-    }
-
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(275px, 1fr));
-      gap: 1.1rem;
-    }
-
-    a.card {
-      position: relative;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 0.9rem;
-      padding: 1.25rem;
-      border-radius: 16px;
-      background: var(--card);
-      backdrop-filter: blur(14px);
-      border: 1px solid var(--border);
-      color: var(--text);
-      text-decoration: none;
-      transition: transform 0.18s ease, border-color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
-    }
-
-    a.card:hover {
-      transform: translateY(-4px);
-      border-color: var(--border-hover);
-      background: var(--card-hover);
-      box-shadow: 0 14px 30px rgba(2, 8, 23, 0.55);
-    }
-
-    .card-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 0.75rem;
-    }
-
-    .icon-box {
-      width: 46px;
-      height: 46px;
-      border-radius: 12px;
-      display: grid;
-      place-items: center;
-      background: linear-gradient(135deg, rgba(56, 189, 248, 0.2), rgba(129, 140, 248, 0.2));
-      border: 1px solid rgba(56, 189, 248, 0.3);
-      color: #e0f2fe;
-      flex-shrink: 0;
-    }
-
-    .icon-box svg {
-      width: 24px;
-      height: 24px;
-    }
-
-    .badge {
-      font-size: 0.74rem;
-      padding: 0.24rem 0.6rem;
-      border-radius: 999px;
-      font-weight: 700;
-      letter-spacing: 0.02em;
-    }
-
-    .ok {
-      background: rgba(52, 211, 153, 0.14);
-      color: var(--ok);
-      border: 1px solid rgba(52, 211, 153, 0.28);
-    }
-
-    .warn {
-      background: rgba(251, 191, 36, 0.14);
-      color: var(--warn);
-      border: 1px solid rgba(251, 191, 36, 0.28);
-    }
-
-    .bad {
-      background: rgba(248, 113, 113, 0.14);
-      color: var(--bad);
-      border: 1px solid rgba(248, 113, 113, 0.28);
-    }
-
-    .title {
-      font-size: 1.14rem;
-      font-weight: 700;
-      margin-bottom: 0.22rem;
-    }
-
-    .note {
-      font-size: 0.85rem;
-      color: var(--muted);
-      line-height: 1.4;
-    }
-
-    .url-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 0.5rem;
-      padding-top: 0.75rem;
-      border-top: 1px solid rgba(148, 163, 184, 0.12);
-      font-size: 0.8rem;
-      color: var(--accent);
-    }
-
-    .url-text {
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    .arrow {
-      flex-shrink: 0;
-      opacity: 0.75;
-      transition: transform 0.15s ease;
-    }
-
-    a.card:hover .arrow {
-      transform: translate(2px, -2px);
-      opacity: 1;
-    }
-
-    .empty {
-      display: none;
-      text-align: center;
-      padding: 2.5rem 1rem;
-      color: var(--muted);
-      border: 1px dashed var(--border);
-      border-radius: 16px;
-      margin-top: 1rem;
+    .toast {
+      position: fixed; left: 50%; bottom: 88px; transform: translateX(-50%);
+      background: rgba(9,9,11,0.88); border: 1px solid rgba(255,255,255,0.18);
+      padding: 10px 18px; border-radius: 8px; font-size: 13px; color: #f4f4f5;
+      max-width: 480px; text-align: center; z-index: 15; pointer-events: none;
     }
   </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.174.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.174.0/examples/jsm/"
+      }
+    }
+  </script>
 </head>
-<body>
-  <div class="wrap">
-    <header>
-      <div class="top-pill"><span class="dot"></span> iditevzop1.com • Project Hub</div>
-      <h1>Meine Websites &amp; Tools</h1>
-      <p class="sub">Alle Projekte, Games und kostenlosen Web-Tools von HACKERX6661 auf einen Blick.</p>
-    </header>
+<body data-state="title">
+  <div id="viewport"></div>
+  <div id="crosshair" class="crosshair hidden"></div>
+  <div id="toast" class="toast hidden"></div>
 
-    <div class="controls">
-      <div class="search-box">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <circle cx="11" cy="11" r="8"></circle>
-          <path d="m21 21-4.3-4.3"></path>
-        </svg>
-        <input id="search" class="search" type="search" placeholder="Projekt suchen (z. B. LexiFlow, QR, Exit 8, Flash, GTA 6)..." />
+  <!-- Title Screen -->
+  <section id="title-screen" class="title-screen">
+    <div>
+      <svg width="220" height="32" viewBox="0 0 220 32" fill="none" aria-label="Liminal Infinite">
+        <rect x="1" y="5" width="22" height="22" stroke="#E6C86E" stroke-width="1.5"/>
+        <rect x="6" y="10" width="12" height="12" stroke="#E6C86E" stroke-opacity="0.65" stroke-width="1.2"/>
+        <line x1="12" y1="5" x2="12" y2="27" stroke="#E6C86E" stroke-opacity="0.35"/>
+        <text x="34" y="21" fill="#FAFAFA" font-size="13" font-weight="600" letter-spacing="3">LIMINAL INFINITE</text>
+      </svg>
+    </div>
+
+    <div class="title-card">
+      <h1>Endless Halls Beyond the Threshold</h1>
+      <div class="meta-line">Level 0 Backrooms · Level 37 Poolrooms · Dreamcore · Weirdcore</div>
+      <p class="desc">
+        Traverse procedurally generated liminal complexes with physically-based water caustics,
+        fluorescent hums, and infinite depth progression.
+      </p>
+
+      <div class="row" id="biome-buttons">
+        <button data-biome="infinite" class="active">Infinite Cycle</button>
+        <button data-biome="backrooms">Backrooms</button>
+        <button data-biome="poolrooms">Poolrooms</button>
+        <button data-biome="dreamcore">Dreamcore</button>
+        <button data-biome="weirdcore">Weirdcore</button>
       </div>
 
-      <div class="filters">
-        <button class="filter-btn active" data-filter="all">Alle (12)</button>
-        <button class="filter-btn" data-filter="tool">Tools</button>
-        <button class="filter-btn" data-filter="game">Games</button>
-        <button class="filter-btn" data-filter="web">Web &amp; Lern-Apps</button>
+      <div class="row" id="quality-buttons">
+        <button data-quality="ultra4k" class="active">4K Ultra</button>
+        <button data-quality="high">High</button>
+        <button data-quality="performance">Performance</button>
+      </div>
+
+      <div class="row" style="margin-top: 24px;">
+        <button id="start-btn" class="primary" data-start="true">Enter the Backrooms</button>
       </div>
     </div>
 
-    <div id="grid" class="grid">
-      <!-- 1. LexiFlow -->
-      <a class="card" data-cat="web" href="https://hackerx6661.github.io/lernen/" target="_blank" rel="noopener">
-        <div>
-          <div class="card-top">
-            <div class="icon-box">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
-                <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
-              </svg>
-            </div>
-            <span class="badge ok">Online</span>
-          </div>
-          <div style="margin-top:0.85rem;">
-            <div class="title">LexiFlow</div>
-            <div class="note">Vokabeln &amp; Sprachen lernen</div>
-          </div>
-        </div>
-        <div class="url-row">
-          <span class="url-text">hackerx6661.github.io/lernen/</span>
-          <span class="arrow">↗</span>
-        </div>
-      </a>
+    <div class="controls-hint">
+      WASD Move · Mouse / Drag Look · Shift Sprint · F Flashlight · E Descend Portal · M Mute · Esc Pause
+    </div>
+  </section>
 
-      <!-- 2. QR-Code Generator -->
-      <a class="card" data-cat="tool" href="https://hackerx6661.github.io/qr/" target="_blank" rel="noopener">
-        <div>
-          <div class="card-top">
-            <div class="icon-box">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="3" y="3" width="7" height="7"></rect>
-                <rect x="14" y="3" width="7" height="7"></rect>
-                <rect x="3" y="14" width="7" height="7"></rect>
-                <path d="M14 14h3v3h-3z"></path>
-                <path d="M18 18h3v3h-3z"></path>
-                <path d="M14 20h2"></path>
-                <path d="M20 14v2"></path>
-              </svg>
-            </div>
-            <span class="badge ok">Kostenlos</span>
+  <!-- Playing HUD -->
+  <div id="hud" class="overlay hidden">
+    <div class="hud-top">
+      <div class="hud-panel">
+        <div class="kicker" id="hud-biome">LEVEL 0 · THE LOBBY</div>
+        <div class="row" style="margin-top: 4px; gap: 18px; align-items: baseline;">
+          <div>
+            <div class="kicker">DEPTH</div>
+            <div class="hero-val mono-num" id="hud-depth">01</div>
           </div>
-          <div style="margin-top:0.85rem;">
-            <div class="title">QR-Code Generator</div>
-            <div class="note">Kostenlose QR-Codes direkt im Browser erstellen</div>
+          <div>
+            <div class="kicker">ANCHORS</div>
+            <div class="hero-val mono-num" id="hud-anchors">0/3</div>
+          </div>
+          <div>
+            <div class="kicker">TRAVERSED</div>
+            <div class="hero-val mono-num" id="hud-dist">0 m</div>
           </div>
         </div>
-        <div class="url-row">
-          <span class="url-text">hackerx6661.github.io/qr/</span>
-          <span class="arrow">↗</span>
-        </div>
-      </a>
-
-      <!-- 3. CandyCloud -->
-      <a class="card" data-cat="web" href="https://hackerx6661.github.io/candy-cloud/" target="_blank" rel="noopener">
-        <div>
-          <div class="card-top">
-            <div class="icon-box">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"></path>
-              </svg>
-            </div>
-            <span class="badge ok">Online</span>
-          </div>
-          <div style="margin-top:0.85rem;">
-            <div class="title">CandyCloud</div>
-            <div class="note">Shop- &amp; Cloud-Projekt</div>
-          </div>
-        </div>
-        <div class="url-row">
-          <span class="url-text">hackerx6661.github.io/candy-cloud/</span>
-          <span class="arrow">↗</span>
-        </div>
-      </a>
-
-      <!-- 4. DailyNews -->
-      <a class="card" data-cat="web" href="https://hackerx6661.github.io/daily-news/" target="_blank" rel="noopener">
-        <div>
-          <div class="card-top">
-            <div class="icon-box">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"></path>
-                <path d="M18 14h-8"></path>
-                <path d="M15 18h-5"></path>
-                <path d="M10 6h8v4h-8V6Z"></path>
-              </svg>
-            </div>
-            <span class="badge ok">Online</span>
-          </div>
-          <div style="margin-top:0.85rem;">
-            <div class="title">DailyNews</div>
-            <div class="note">Aktuelle Nachrichten-Übersicht</div>
-          </div>
-        </div>
-        <div class="url-row">
-          <span class="url-text">hackerx6661.github.io/daily-news/</span>
-          <span class="arrow">↗</span>
-        </div>
-      </a>
-
-      <!-- 5. Exit 8 -->
-      <a class="card" data-cat="game" href="https://hackerx6661.github.io/Exit8/" target="_blank" rel="noopener">
-        <div>
-          <div class="card-top">
-            <div class="icon-box">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M13 4h3a2 2 0 0 1 2 2v14"></path>
-                <path d="M2 20h3"></path>
-                <path d="M13 20h9"></path>
-                <path d="M10 12v.01"></path>
-                <path d="M13 4.562v16.157a1 1 0 0 1-1.242.97L5 20V5.562a2 2 0 0 1 1.515-1.94l4-1A2 2 0 0 1 13 4.561Z"></path>
-              </svg>
-            </div>
-            <span class="badge ok">Game</span>
-          </div>
-          <div style="margin-top:0.85rem;">
-            <div class="title">Exit 8</div>
-            <div class="note">Anomalie- &amp; Liminal-Horror-Game</div>
-          </div>
-        </div>
-        <div class="url-row">
-          <span class="url-text">hackerx6661.github.io/Exit8/</span>
-          <span class="arrow">↗</span>
-        </div>
-      </a>
-
-      <!-- 6. YT Downloader -->
-      <a class="card" data-cat="tool" href="https://hackerx6661.github.io/yt-downloader/" target="_blank" rel="noopener">
-        <div>
-          <div class="card-top">
-            <div class="icon-box">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                <polyline points="7 10 12 15 17 10"></polyline>
-                <line x1="12" y1="15" x2="12" y2="3"></line>
-              </svg>
-            </div>
-            <span class="badge ok">Tool</span>
-          </div>
-          <div style="margin-top:0.85rem;">
-            <div class="title">YT Downloader</div>
-            <div class="note">YouTube-Download-Utility</div>
-          </div>
-        </div>
-        <div class="url-row">
-          <span class="url-text">hackerx6661.github.io/yt-downloader/</span>
-          <span class="arrow">↗</span>
-        </div>
-      </a>
-
-      <!-- 7. ESP32 Flasher TTGO -->
-      <a class="card" data-cat="tool" href="https://hackerx6661.github.io/Flash-/" target="_blank" rel="noopener">
-        <div>
-          <div class="card-top">
-            <div class="icon-box">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="4" y="4" width="16" height="16" rx="2"></rect>
-                <rect x="9" y="9" width="6" height="6"></rect>
-                <path d="M9 1v3"></path><path d="M15 1v3"></path>
-                <path d="M9 20v3"></path><path d="M15 20v3"></path>
-                <path d="M20 9h3"></path><path d="M20 14h3"></path>
-                <path d="M1 9h3"></path><path d="M1 14h3"></path>
-              </svg>
-            </div>
-            <span class="badge ok">Hardware</span>
-          </div>
-          <div style="margin-top:0.85rem;">
-            <div class="title">ESP32 Flasher (TTGO)</div>
-            <div class="note">Web-Flasher für ESP32 &amp; TTGO Boards</div>
-          </div>
-        </div>
-        <div class="url-row">
-          <span class="url-text">hackerx6661.github.io/Flash-/</span>
-          <span class="arrow">↗</span>
-        </div>
-      </a>
-
-      <!-- 8. ROCUS -->
-      <a class="card" data-cat="web" href="https://hackerx6661.github.io/ROCUS/" target="_blank" rel="noopener">
-        <div>
-          <div class="card-top">
-            <div class="icon-box">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"></path>
-                <path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"></path>
-                <path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"></path>
-                <path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"></path>
-              </svg>
-            </div>
-            <span class="badge ok">Online</span>
-          </div>
-          <div style="margin-top:0.85rem;">
-            <div class="title">ROCUS</div>
-            <div class="note">Web-Projekt &amp; Plattform</div>
-          </div>
-        </div>
-        <div class="url-row">
-          <span class="url-text">hackerx6661.github.io/ROCUS/</span>
-          <span class="arrow">↗</span>
-        </div>
-      </a>
-
-      <!-- 9. Geometry Dash -->
-      <a class="card" data-cat="game" href="https://hackerx6661.github.io/geometry_dash/" target="_blank" rel="noopener">
-        <div>
-          <div class="card-top">
-            <div class="icon-box">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="3" y="3" width="18" height="18" rx="3"></rect>
-                <rect x="8" y="8" width="3" height="3"></rect>
-                <rect x="13" y="8" width="3" height="3"></rect>
-                <path d="M8 15h8"></path>
-              </svg>
-            </div>
-            <span class="badge ok">Game</span>
-          </div>
-          <div style="margin-top:0.85rem;">
-            <div class="title">Geometry Dash</div>
-            <div class="note">Rhythmus- &amp; Jump-and-Run-Game</div>
-          </div>
-        </div>
-        <div class="url-row">
-          <span class="url-text">hackerx6661.github.io/geometry_dash/</span>
-          <span class="arrow">↗</span>
-        </div>
-      </a>
-
-      <!-- 10. FPS -->
-      <a class="card" data-cat="game" href="https://hackerx6661.github.io/fps/" target="_blank" rel="noopener">
-        <div>
-          <div class="card-top">
-            <div class="icon-box">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="12" cy="12" r="8"></circle>
-                <line x1="12" y1="2" x2="12" y2="6"></line>
-                <line x1="12" y1="18" x2="12" y2="22"></line>
-                <line x1="2" y1="12" x2="6" y2="12"></line>
-                <line x1="18" y1="12" x2="22" y2="12"></line>
-              </svg>
-            </div>
-            <span class="badge bad">404 prüfen</span>
-          </div>
-          <div style="margin-top:0.85rem;">
-            <div class="title">FPS</div>
-            <div class="note">GitHub Pages im fps-Repo aktivieren / prüfen</div>
-          </div>
-        </div>
-        <div class="url-row">
-          <span class="url-text">hackerx6661.github.io/fps/</span>
-          <span class="arrow">↗</span>
-        </div>
-      </a>
-
-      <!-- 11. Converter Daniil -->
-      <a class="card" data-cat="tool" href="https://hackerx6661.github.io/converter_daniil/" target="_blank" rel="noopener">
-        <div>
-          <div class="card-top">
-            <div class="icon-box">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M16 3l4 4-4 4"></path>
-                <path d="M20 7H4"></path>
-                <path d="M8 21l-4-4 4-4"></path>
-                <path d="M4 17h16"></path>
-              </svg>
-            </div>
-            <span class="badge warn">Weiterleitung</span>
-          </div>
-          <div style="margin-top:0.85rem;">
-            <div class="title">Converter Daniil</div>
-            <div class="note">CNAME-Weiterleitung / Domain prüfen</div>
-          </div>
-        </div>
-        <div class="url-row">
-          <span class="url-text">hackerx6661.github.io/converter_daniil/</span>
-          <span class="arrow">↗</span>
-        </div>
-      </a>
-
-      <!-- 12. GTA 6 -->
-      <a class="card" data-cat="game" href="https://hackerx6661.github.io/gta6/" target="_blank" rel="noopener">
-        <div>
-          <div class="card-top">
-            <div class="icon-box">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
-              </svg>
-            </div>
-            <span class="badge warn">Kein index</span>
-          </div>
-          <div style="margin-top:0.85rem;">
-            <div class="title">GTA 6</div>
-            <div class="note">Noch keine index.html hochgeladen</div>
-          </div>
-        </div>
-        <div class="url-row">
-          <span class="url-text">hackerx6661.github.io/gta6/</span>
-          <span class="arrow">↗</span>
-        </div>
-      </a>
+      </div>
+      <div class="row interactive" style="margin-top: 0;">
+        <button id="btn-flash" title="Flashlight [F]">Light [F]</button>
+        <button id="btn-mute" title="Mute Audio [M]">Audio [M]</button>
+        <button id="btn-pause" title="Pause [Esc]">Pause [P]</button>
+      </div>
     </div>
 
-    <div id="empty" class="empty">Kein passendes Projekt gefunden.</div>
+    <div class="hud-bottom">
+      <div class="hud-panel">
+        <div class="kicker">REALITY COHERENCE <span class="mono-num" id="hud-coh-val">100%</span></div>
+        <div class="bar-track"><div id="hud-coh-bar" class="bar-fill" style="width:100%; background:#e6c86e;"></div></div>
+        <div class="kicker" style="margin-top: 10px;">STAMINA <span class="mono-num" id="hud-stam-val">100%</span></div>
+        <div class="bar-track"><div id="hud-stam-bar" class="bar-fill" style="width:100%; background:#38bdf8;"></div></div>
+      </div>
+      <div id="exit-prompt" class="hud-panel hidden" style="border-color: rgba(230,200,110,0.6);">
+        <span style="font-size:13px; font-weight:600; color:#fde047;">Threshold Reached — Press E or walk through to descend</span>
+      </div>
+    </div>
   </div>
 
-  <script>
-    const searchInput = document.getElementById("search");
-    const filterBtns = Array.from(document.querySelectorAll(".filter-btn"));
-    const cards = Array.from(document.querySelectorAll("#grid .card"));
-    const emptyMsg = document.getElementById("empty");
+  <!-- Pause Modal -->
+  <div id="pause-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <h2 style="font-size:22px; font-weight:700;">Expedition Paused</h2>
+      <p style="font-size:13px; color:#a1a1aa; margin-top:6px;">Select a biome jump or adjust rendering fidelity.</p>
+      <div class="row" style="margin-top:18px;">
+        <button id="resume-btn" class="primary" style="width:100%;">Resume Exploration</button>
+      </div>
+      <div class="row" id="pause-biome-jumps">
+        <button data-jump="backrooms">Jump: Backrooms</button>
+        <button data-jump="poolrooms">Jump: Poolrooms</button>
+        <button data-jump="dreamcore">Jump: Dreamcore</button>
+        <button data-jump="weirdcore">Jump: Weirdcore</button>
+      </div>
+      <div class="row" style="margin-top:18px;">
+        <button id="restart-btn">Restart Run</button>
+        <button id="title-btn">Return to Title</button>
+      </div>
+    </div>
+  </div>
 
-    let activeFilter = "all";
+  <!-- Game Over Modal -->
+  <div id="gameover-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <h2 style="font-size:24px; font-weight:700; color:#f87171;">Lost in the Static</h2>
+      <p id="go-reason" style="font-size:13px; color:#a1a1aa; margin-top:6px;">Reality coherence dissolved.</p>
+      <div class="row" style="margin-top:18px; justify-content:space-between;">
+        <div><div class="kicker">DEPTH</div><div class="hero-val mono-num" id="go-depth">1</div></div>
+        <div><div class="kicker">DISTANCE</div><div class="hero-val mono-num" id="go-dist">0 m</div></div>
+        <div><div class="kicker">ANCHORS</div><div class="hero-val mono-num" id="go-anchors">0</div></div>
+      </div>
+      <div class="row" style="margin-top:22px;">
+        <button id="retry-btn" class="primary" style="width:100%;" data-start="true">Try Again</button>
+      </div>
+    </div>
+  </div>
 
-    function updateCards() {
-      const q = searchInput.value.trim().toLowerCase();
-      let visibleCount = 0;
+  <script type="module">
+    import * as THREE from 'three';
+    import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+    import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+    import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+    import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+    import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 
-      for (const card of cards) {
-        const matchesCat = activeFilter === "all" || card.dataset.cat === activeFilter;
-        const matchesText = !q || card.textContent.toLowerCase().includes(q);
-        const show = matchesCat && matchesText;
-        card.style.display = show ? "" : "none";
-        if (show) visibleCount++;
+    const CELL_SIZE = 4.6;
+    const EYE_HEIGHT = 1.68;
+    const PLAYER_RADIUS = 0.52;
+    const BIOME_ORDER = ['backrooms', 'poolrooms', 'dreamcore', 'weirdcore'];
+    const BIOMES = {
+      backrooms: {
+        name: 'Level 0 · The Lobby', ch: 4.1, fogColor: '#36301b', fogDensity: 0.036,
+        skyColor: '#d9c67a', groundColor: '#3b331d', accent: '#e6c86e', keyColor: '#fff2b8', keyInt: 1.55
+      },
+      poolrooms: {
+        name: 'Level 37 · Poolrooms', ch: 5.4, fogColor: '#98c7d4', fogDensity: 0.022,
+        skyColor: '#e8f7fa', groundColor: '#3c7a89', accent: '#5eead4', keyColor: '#f0fdff', keyInt: 1.75
+      },
+      dreamcore: {
+        name: 'Sublevel · Cloud Atrium', ch: 5.2, fogColor: '#9f94bf', fogDensity: 0.025,
+        skyColor: '#f3d9fa', groundColor: '#564779', accent: '#f0abfc', keyColor: '#ffe4fa', keyInt: 1.55
+      },
+      weirdcore: {
+        name: 'Void · Red Archive', ch: 4.8, fogColor: '#1a0609', fogDensity: 0.044,
+        skyColor: '#521119', groundColor: '#140507', accent: '#f87171', keyColor: '#ff9e9e', keyInt: 1.3
+      }
+    };
+
+    let selectedMode = "dreamcore";
+    let selectedQuality = "performance";
+
+    const isSoftwareGl = (() => {
+      try {
+        const gl = document.createElement('canvas').getContext('webgl2');
+        if (!gl) return true;
+        const ext = gl.getExtension('WEBGL_debug_renderer_info');
+        const gpu = String(gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+        gl.getExtension('WEBGL_lose_context')?.loseContext();
+        return /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(gpu);
+      } catch { return true; }
+    })();
+
+    const viewport = document.getElementById('viewport');
+    const renderer = new THREE.WebGLRenderer({ antialias: !isSoftwareGl, powerPreference: 'high-performance' });
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.12;
+    renderer.shadowMap.enabled = !isSoftwareGl;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    viewport.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(74, window.innerWidth / window.innerHeight, 0.1, 140);
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    pmrem.dispose();
+
+    const hemi = new THREE.HemisphereLight(0xfff5d6, 0x3b331d, 0.85);
+    const dirLight = new THREE.DirectionalLight(0xfff2b8, 0.85);
+    dirLight.position.set(24, 38, 18);
+    const flashlight = new THREE.SpotLight(0xfff7dc, 3.6, 36, Math.PI / 4.8, 0.55, 1.4);
+    const flashTarget = new THREE.Object3D();
+    flashlight.target = flashTarget;
+    scene.add(hemi, dirLight, flashlight, flashTarget);
+
+    let composer = null, bloomPass = null, postPass = null;
+    if (!isSoftwareGl) {
+      composer = new EffectComposer(renderer);
+      composer.addPass(new RenderPass(scene, camera));
+      bloomPass = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.34, 0.42, 0.86);
+      composer.addPass(bloomPass);
+      postPass = new ShaderPass({
+        uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uAberration: { value: 0.0014 }, uGrain: { value: 0.032 }, uVignette: { value: 0.38 } },
+        vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
+        fragmentShader: 'uniform sampler2D tDiffuse; uniform float uTime, uAberration, uGrain, uVignette; varying vec2 vUv; float rand(vec2 c){return fract(sin(dot(c,vec2(12.9898,78.233)))*43758.5453);} void main(){ vec2 d=vUv-0.5; float dist=length(d); vec2 off=d*uAberration*(0.4+dist*1.4); vec3 col=vec3(texture2D(tDiffuse,vUv+off).r,texture2D(tDiffuse,vUv).g,texture2D(tDiffuse,vUv-off).b); col*=mix(1.0-uVignette,1.0,smoothstep(0.95,0.25,dist)); col+=(rand(vUv+fract(uTime*0.37))-0.5)*uGrain; gl_FragColor=vec4(col,1.0); }'
+      });
+      composer.addPass(postPass);
+    }
+
+    function applyResize() {
+      const w = window.innerWidth, h = window.innerHeight;
+      const dpr = isSoftwareGl ? 1 : selectedQuality === 'ultra4k' ? Math.min(Math.max(window.devicePixelRatio, 1.5), 2.5) : selectedQuality === 'high' ? Math.min(window.devicePixelRatio, 2) : 1;
+      renderer.setPixelRatio(dpr);
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      if (composer) {
+        composer.setPixelRatio(dpr);
+        composer.setSize(w, h);
+        bloomPass?.resolution.set(w, h);
+      }
+    }
+    applyResize();
+    window.addEventListener('resize', applyResize);
+
+    // Web Audio Atmosphere
+    let audioCtx = null, masterGain = null, droneOscA = null, droneOscB = null, droneFilter = null, noiseFilter = null, noiseGain = null, muted = false;
+    function initAudio() {
+      if (audioCtx) { audioCtx.resume?.(); return; }
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      audioCtx = new Ctx();
+      masterGain = audioCtx.createGain();
+      masterGain.gain.value = muted ? 0 : 0.4;
+      masterGain.connect(audioCtx.destination);
+      droneFilter = audioCtx.createBiquadFilter();
+      droneFilter.type = 'lowpass';
+      droneFilter.frequency.value = 240;
+      const dg = audioCtx.createGain();
+      dg.gain.value = 0.16;
+      droneOscA = audioCtx.createOscillator();
+      droneOscB = audioCtx.createOscillator();
+      droneOscA.type = 'sawtooth';
+      droneOscB.type = 'sine';
+      droneOscA.frequency.value = 60;
+      droneOscB.frequency.value = 120.4;
+      droneOscA.connect(droneFilter); droneOscB.connect(droneFilter);
+      droneFilter.connect(dg); dg.connect(masterGain);
+      droneOscA.start(); droneOscB.start();
+
+      const buf = audioCtx.createBuffer(1, audioCtx.sampleRate * 2, audioCtx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * 0.12;
+      const ns = audioCtx.createBufferSource();
+      ns.buffer = buf; ns.loop = true;
+      noiseFilter = audioCtx.createBiquadFilter();
+      noiseFilter.type = 'bandpass'; noiseFilter.frequency.value = 420;
+      noiseGain = audioCtx.createGain(); noiseGain.gain.value = 0.1;
+      ns.connect(noiseFilter); noiseFilter.connect(noiseGain); noiseGain.connect(masterGain);
+      ns.start();
+    }
+    function setAudioBiome(b) {
+      if (!audioCtx) return;
+      const t = audioCtx.currentTime;
+      if (b === 'poolrooms') { droneOscA.frequency.setTargetAtTime(110, t, 0.3); droneOscB.frequency.setTargetAtTime(164.8, t, 0.3); noiseFilter.frequency.setTargetAtTime(550, t, 0.3); }
+      else if (b === 'dreamcore') { droneOscA.frequency.setTargetAtTime(174.6, t, 0.3); droneOscB.frequency.setTargetAtTime(261.6, t, 0.3); noiseFilter.frequency.setTargetAtTime(680, t, 0.3); }
+      else if (b === 'weirdcore') { droneOscA.frequency.setTargetAtTime(41.2, t, 0.3); droneOscB.frequency.setTargetAtTime(42.5, t, 0.3); noiseFilter.frequency.setTargetAtTime(1400, t, 0.3); }
+      else { droneOscA.frequency.setTargetAtTime(60, t, 0.3); droneOscB.frequency.setTargetAtTime(120.4, t, 0.3); noiseFilter.frequency.setTargetAtTime(380, t, 0.3); }
+    }
+
+    function mulberry32(seed) {
+      let a = seed >>> 0;
+      return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    }
+
+    function makeTexture(biome, kind) {
+      const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+      const ctx = c.getContext('2d');
+      if (biome === 'backrooms') {
+        if (kind === 'wall') {
+          ctx.fillStyle = '#c8b35a'; ctx.fillRect(0, 0, 512, 512);
+          ctx.strokeStyle = 'rgba(130,108,36,0.25)'; ctx.lineWidth = 2;
+          for (let y = 16; y < 460; y += 36) for (let x = 16; x < 512; x += 48) { ctx.beginPath(); ctx.moveTo(x - 10, y + 10); ctx.lineTo(x, y); ctx.lineTo(x + 10, y + 10); ctx.stroke(); }
+          ctx.fillStyle = '#6c5a32'; ctx.fillRect(0, 484, 512, 28);
+        } else {
+          ctx.fillStyle = '#7c6c43'; ctx.fillRect(0, 0, 512, 512);
+          for (let i = 0; i < 12000; i++) { ctx.fillStyle = i % 2 ? 'rgba(48,40,20,0.28)' : 'rgba(155,138,86,0.2)'; ctx.fillRect((i * 97) % 512, (i * 53) % 512, 3, 2); }
+        }
+      } else if (biome === 'poolrooms') {
+        ctx.fillStyle = '#e7f5f8'; ctx.fillRect(0, 0, 512, 512);
+        ctx.strokeStyle = '#9fc5ce'; ctx.lineWidth = 4;
+        for (let i = 0; i <= 512; i += 64) { ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 512); ctx.stroke(); ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(512, i); ctx.stroke(); }
+      } else if (biome === 'dreamcore') {
+        if (kind === 'wall') {
+          const g = ctx.createLinearGradient(0, 0, 0, 512); g.addColorStop(0, '#f3dff8'); g.addColorStop(1, '#b6a0d6'); ctx.fillStyle = g; ctx.fillRect(0, 0, 512, 512);
+        } else {
+          for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) { ctx.fillStyle = (x + y) % 2 === 0 ? '#f6eefc' : '#cbb6e6'; ctx.fillRect(x * 128, y * 128, 128, 128); }
+        }
+      } else {
+        if (kind === 'wall') { ctx.fillStyle = '#360d14'; ctx.fillRect(0, 0, 512, 512); }
+        else { for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { ctx.fillStyle = (x + y) % 2 === 0 ? '#1b070a' : '#4a1119'; ctx.fillRect(x * 64, y * 64, 64, 64); } }
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+      return tex;
+    }
+
+    const levelGroup = new THREE.Group();
+    scene.add(levelGroup);
+    let gameState = 'title', depth = 1, baseSeed = 1337, bp = null, waterMat = null, portalMat = null, anchors = [], anchorMeshes = [], eyePivots = [], stalkerMesh = null, stalkerPos = new THREE.Vector3();
+    let playerPos = new THREE.Vector3(), yaw = -Math.PI / 2, pitch = 0, coherence = 100, stamina = 100, flashlightOn = true, distMeters = 0, anchorsRun = 0, anchorsLevel = 0;
+    const keys = new Set(); let pointerLocked = false, dragging = false, lx = 0, ly = 0;
+
+    function buildLevel(d) {
+      while (levelGroup.children.length) levelGroup.remove(levelGroup.children[0]);
+      anchorMeshes = []; eyePivots = []; stalkerMesh = null; waterMat = null; portalMat = null;
+      const biome = selectedMode === 'infinite' ? BIOME_ORDER[(d - 1) % BIOME_ORDER.length] : selectedMode;
+      const cfg = BIOMES[biome];
+      const rng = mulberry32((baseSeed + d * 7919) >>> 0);
+      const size = Math.min(41, 29 + Math.floor((d - 1) / 2) * 2);
+      const cells = new Uint8Array(size * size);
+      const carve = (x0, z0, x1, z1, val = 1) => {
+        for (let z = Math.max(1, Math.min(z0, z1)); z <= Math.min(size - 2, Math.max(z0, z1)); z++)
+          for (let x = Math.max(1, Math.min(x0, x1)); x <= Math.min(size - 2, Math.max(x0, x1)); x++)
+            cells[z * size + x] = val;
+      };
+      const nodes = []; for (let i = 2; i <= size - 4; i += 4) nodes.push(i);
+      const nLen = nodes.length, vis = new Uint8Array(nLen * nLen), stack = [[0, 0]]; vis[0] = 1;
+      carve(nodes[0], nodes[0], nodes[0] + 1, nodes[0] + 1, 1);
+      while (stack.length) {
+        const [cx, cz] = stack[stack.length - 1], nb = [];
+        if (cx > 0 && !vis[cz * nLen + cx - 1]) nb.push([cx - 1, cz]);
+        if (cx < nLen - 1 && !vis[cz * nLen + cx + 1]) nb.push([cx + 1, cz]);
+        if (cz > 0 && !vis[(cz - 1) * nLen + cx]) nb.push([cx, cz - 1]);
+        if (cz < nLen - 1 && !vis[(cz + 1) * nLen + cx]) nb.push([cx, cz + 1]);
+        if (!nb.length) stack.pop();
+        else {
+          const [nx, nz] = nb[Math.floor(rng() * nb.length)];
+          vis[nz * nLen + nx] = 1;
+          carve(Math.min(nodes[cx], nodes[nx]), Math.min(nodes[cz], nodes[nz]), Math.max(nodes[cx], nodes[nx]) + 1, Math.max(nodes[cz], nodes[nz]) + 1, 1);
+          stack.push([nx, nz]);
+        }
+      }
+      for (let z = 0; z < nLen; z++) for (let x = 0; x < nLen; x++) {
+        if (x < nLen - 1 && rng() < 0.28) carve(nodes[x], nodes[z], nodes[x + 1] + 1, nodes[z] + 1, 1);
+        if (z < nLen - 1 && rng() < 0.28) carve(nodes[x], nodes[z], nodes[x] + 1, nodes[z + 1] + 1, 1);
+      }
+      carve(2, 2, 10, 3, 1);
+      const mid = Math.floor(size / 2);
+      carve(mid - 3, mid - 3, mid + 3, mid + 3, biome === 'poolrooms' ? 2 : 1);
+
+      // BFS for farthest exit
+      const dist = new Int32Array(size * size).fill(-1);
+      const q = [[2, 2]]; dist[2 * size + 2] = 0;
+      for (let h = 0; h < q.length; h++) {
+        const [x, z] = q[h], cd = dist[z * size + x];
+        for (const [dx, dz] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+          const nx = x + dx, nz = z + dz;
+          if (nx > 0 && nx < size - 1 && nz > 0 && nz < size - 1 && dist[nz * size + nx] === -1 && cells[nz * size + nx] > 0) {
+            dist[nz * size + nx] = cd + 1; q.push([nx, nz]);
+          }
+        }
+      }
+      let ex = size - 4, ez = size - 4, bestD = -1;
+      for (let z = 2; z < size - 2; z += 4) for (let x = 2; x < size - 2; x += 4) {
+        if (dist[z * size + x] > bestD) { bestD = dist[z * size + x]; ex = x; ez = z; }
+      }
+      carve(ex - 1, ez - 1, ex + 1, ez + 1, 1);
+
+      scene.background = new THREE.Color(cfg.fogColor);
+      scene.fog = new THREE.FogExp2(cfg.fogColor, cfg.fogDensity);
+      hemi.color.set(cfg.skyColor); hemi.groundColor.set(cfg.groundColor);
+      dirLight.color.set(cfg.keyColor); dirLight.intensity = cfg.keyInt;
+      setAudioBiome(biome);
+
+      const wallMat = new THREE.MeshStandardMaterial({ map: makeTexture(biome, 'wall'), roughness: biome === 'poolrooms' ? 0.35 : 0.85 });
+      const floorMat = new THREE.MeshStandardMaterial({ map: makeTexture(biome, 'floor'), roughness: biome === 'poolrooms' ? 0.25 : 0.88 });
+      const ceilMat = new THREE.MeshStandardMaterial({ color: biome === 'weirdcore' ? 0x160508 : 0xe4e4d6, roughness: 0.8 });
+
+      let wc = 0, fc = 0, pc = 0;
+      for (let i = 0; i < cells.length; i++) { if (cells[i] === 0) wc++; else { fc++; if (cells[i] === 2) pc++; } }
+      const dummy = new THREE.Object3D();
+      const wInst = new THREE.InstancedMesh(new THREE.BoxGeometry(CELL_SIZE, cfg.ch, CELL_SIZE), wallMat, wc);
+      const fInst = new THREE.InstancedMesh(new THREE.PlaneGeometry(CELL_SIZE, CELL_SIZE, 2, 2).rotateX(-Math.PI/2), floorMat, fc - pc);
+      const cInst = new THREE.InstancedMesh(new THREE.PlaneGeometry(CELL_SIZE, CELL_SIZE, 2, 2).rotateX(Math.PI/2), ceilMat, fc);
+      let wi = 0, fi = 0, ci = 0;
+      for (let gz = 0; gz < size; gz++) for (let gx = 0; gx < size; gx++) {
+        const c = cells[gz * size + gx];
+        if (c === 0) { dummy.position.set((gx + 0.5) * CELL_SIZE, cfg.ch / 2, (gz + 0.5) * CELL_SIZE); dummy.updateMatrix(); wInst.setMatrixAt(wi++, dummy.matrix); }
+        else {
+          dummy.position.set((gx + 0.5) * CELL_SIZE, cfg.ch, (gz + 0.5) * CELL_SIZE); dummy.updateMatrix(); cInst.setMatrixAt(ci++, dummy.matrix);
+          if (c !== 2) { dummy.position.set((gx + 0.5) * CELL_SIZE, 0, (gz + 0.5) * CELL_SIZE); dummy.updateMatrix(); fInst.setMatrixAt(fi++, dummy.matrix); }
+        }
+      }
+      wInst.computeBoundingSphere(); fInst.computeBoundingSphere(); cInst.computeBoundingSphere();
+      levelGroup.add(wInst, fInst, cInst);
+
+      if (pc > 0) {
+        const pInst = new THREE.InstancedMesh(new THREE.PlaneGeometry(CELL_SIZE, CELL_SIZE, 2, 2).rotateX(-Math.PI/2), floorMat, pc);
+        let pi = 0;
+        for (let gz = 0; gz < size; gz++) for (let gx = 0; gx < size; gx++) if (cells[gz * size + gx] === 2) {
+          dummy.position.set((gx + 0.5) * CELL_SIZE, -0.34, (gz + 0.5) * CELL_SIZE); dummy.updateMatrix(); pInst.setMatrixAt(pi++, dummy.matrix);
+        }
+        pInst.computeBoundingSphere(); levelGroup.add(pInst);
+        waterMat = new THREE.ShaderMaterial({
+          transparent: true, depthWrite: false,
+          uniforms: { uTime: { value: 0 } },
+          vertexShader: 'uniform float uTime; varying vec3 wp; void main(){ vec3 p=position; p.y+=sin(p.x*1.8+uTime*1.7)*cos(p.z*1.5-uTime*1.3)*0.03; vec4 w=modelMatrix*vec4(p,1.0); wp=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }',
+          fragmentShader: 'uniform float uTime; varying vec3 wp; void main(){ float c=sin(wp.x*1.2+uTime)*cos(wp.z*1.2-uTime)*0.5+0.5; vec3 col=mix(vec3(0.06,0.45,0.56),vec3(0.45,0.92,0.98),c*0.65); gl_FragColor=vec4(col,0.72); }'
+        });
+        const span = size * CELL_SIZE;
+        const wm = new THREE.Mesh(new THREE.PlaneGeometry(span, span, 32, 32).rotateX(-Math.PI/2), waterMat);
+        wm.position.set(span / 2, -0.06, span / 2); levelGroup.add(wm);
       }
 
-      emptyMsg.style.display = visibleCount === 0 ? "block" : "none";
-    }
+      // Anchors
+      anchors = []; anchorsLevel = 0;
+      const cands = [];
+      for (let z = 2; z < size - 2; z += 2) for (let x = 2; x < size - 2; x += 2) {
+        if (cells[z * size + x] > 0 && dist[z * size + x] >= 10 && Math.hypot(x - ex, z - ez) > 4) cands.push([x, z]);
+      }
+      for (let i = 0; i < 3 && cands.length; i++) {
+        const [ax, az] = cands[Math.floor((cands.length * (i + 1)) / 4)];
+        const wx = (ax + 0.5) * CELL_SIZE, wz = (az + 0.5) * CELL_SIZE;
+        anchors.push({ x: wx, z: wz, collected: false });
+        const g = new THREE.Group(); g.position.set(wx, 1.25, wz);
+        const m = new THREE.Mesh(new THREE.OctahedronGeometry(0.26, 0), new THREE.MeshStandardMaterial({ color: cfg.accent, emissive: cfg.accent, emissiveIntensity: 1.8 }));
+        g.add(m); levelGroup.add(g); anchorMeshes.push(g);
+      }
 
-    searchInput.addEventListener("input", updateCards);
-
-    for (const btn of filterBtns) {
-      btn.addEventListener("click", () => {
-        filterBtns.forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
-        activeFilter = btn.dataset.filter;
-        updateCards();
+      // Exit Portal
+      const exitX = (ex + 0.5) * CELL_SIZE, exitZ = (ez + 0.5) * CELL_SIZE;
+      portalMat = new THREE.ShaderMaterial({
+        transparent: true, side: THREE.DoubleSide,
+        uniforms: { uTime: { value: 0 }, uColor: { value: new THREE.Color(cfg.accent) } },
+        vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
+        fragmentShader: 'uniform float uTime; uniform vec3 uColor; varying vec2 vUv; void main(){ vec2 p=vUv*2.0-1.0; float r=length(p); float s=sin(r*10.0-uTime*3.5)*0.5+0.5; gl_FragColor=vec4(mix(uColor,vec3(1.0),s*0.5),0.88); }'
       });
+      const portal = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 2.9), portalMat);
+      portal.position.set(exitX, 1.5, exitZ);
+      levelGroup.add(portal);
+      const pLight = new THREE.PointLight(cfg.accent, 2.5, 16);
+      pLight.position.set(exitX, 2.2, exitZ);
+      levelGroup.add(pLight);
+
+      bp = { size, cells, biome, cfg, exitX, exitZ, spawnX: 2.75 * CELL_SIZE, spawnZ: 2.75 * CELL_SIZE };
+      playerPos.set(bp.spawnX, EYE_HEIGHT, bp.spawnZ);
+      yaw = -Math.PI / 2; pitch = 0;
+      document.getElementById('hud-biome').textContent = cfg.name.toUpperCase();
+      document.getElementById('hud-depth').textContent = String(d).padStart(2, '0');
     }
+
+    function collide(nx, nz) {
+      let x = nx, z = nz;
+      const minGx = Math.max(0, Math.floor((x - PLAYER_RADIUS) / CELL_SIZE) - 1);
+      const maxGx = Math.min(bp.size - 1, Math.floor((x + PLAYER_RADIUS) / CELL_SIZE) + 1);
+      const minGz = Math.max(0, Math.floor((z - PLAYER_RADIUS) / CELL_SIZE) - 1);
+      const maxGz = Math.min(bp.size - 1, Math.floor((z + PLAYER_RADIUS) / CELL_SIZE) + 1);
+      for (let gz = minGz; gz <= maxGz; gz++) for (let gx = minGx; gx <= maxGx; gx++) {
+        if (bp.cells[gz * bp.size + gx] !== 0) continue;
+        const bx0 = gx * CELL_SIZE, bx1 = bx0 + CELL_SIZE, bz0 = gz * CELL_SIZE, bz1 = bz0 + CELL_SIZE;
+        const cx = Math.max(bx0, Math.min(x, bx1)), cz = Math.max(bz0, Math.min(z, bz1));
+        const dx = x - cx, dz = z - cz, d2 = dx * dx + dz * dz;
+        if (d2 < PLAYER_RADIUS * PLAYER_RADIUS) {
+          const dist = Math.sqrt(d2) || 0.001;
+          x += (dx / dist) * (PLAYER_RADIUS - dist);
+          z += (dz / dist) * (PLAYER_RADIUS - dist);
+        }
+      }
+      return [x, z];
+    }
+
+    function setScreen(state) {
+      gameState = state;
+      document.body.dataset.state = state;
+      document.getElementById('title-screen').classList.toggle('hidden', state !== 'title');
+      document.getElementById('hud').classList.toggle('hidden', state !== 'playing');
+      document.getElementById('crosshair').classList.toggle('hidden', state !== 'playing');
+      document.getElementById('pause-modal').classList.toggle('hidden', state !== 'paused');
+      document.getElementById('gameover-modal').classList.toggle('hidden', state !== 'gameover');
+      if (state !== 'playing' && document.pointerLockElement) document.exitPointerLock?.();
+    }
+
+    function startRun() {
+      initAudio();
+      depth = 1; coherence = 100; stamina = 100; distMeters = 0; anchorsRun = 0;
+      baseSeed = Math.floor(Date.now() % 90000) + 1000;
+      buildLevel(depth);
+      setScreen('playing');
+    }
+
+    document.querySelectorAll('#biome-buttons button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        selectedMode = btn.dataset.biome;
+        document.querySelectorAll('#biome-buttons button').forEach(b => b.classList.toggle('active', b === btn));
+        buildLevel(1);
+      });
+    });
+    document.querySelectorAll('#quality-buttons button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        selectedQuality = btn.dataset.quality;
+        document.querySelectorAll('#quality-buttons button').forEach(b => b.classList.toggle('active', b === btn));
+        applyResize();
+      });
+    });
+    document.querySelectorAll('#pause-biome-jumps button').forEach(btn => {
+      btn.addEventListener('click', () => { selectedMode = btn.dataset.jump; startRun(); });
+    });
+    document.getElementById('start-btn').addEventListener('click', startRun);
+    document.getElementById('retry-btn').addEventListener('click', startRun);
+    document.getElementById('resume-btn').addEventListener('click', () => setScreen('playing'));
+    document.getElementById('restart-btn').addEventListener('click', startRun);
+    document.getElementById('title-btn').addEventListener('click', () => { buildLevel(1); setScreen('title'); });
+    document.getElementById('btn-flash').addEventListener('click', () => { flashlightOn = !flashlightOn; });
+    document.getElementById('btn-mute').addEventListener('click', () => { muted = !muted; if (masterGain) masterGain.gain.value = muted ? 0 : 0.4; });
+    document.getElementById('btn-pause').addEventListener('click', () => setScreen('paused'));
+
+    window.addEventListener('keydown', e => {
+      keys.add(e.code);
+      if (gameState === 'title' && (e.code === 'Enter' || e.code === 'Space')) startRun();
+      else if (gameState === 'playing') {
+        if (e.code === 'Escape' || e.code === 'KeyP') setScreen('paused');
+        if (e.code === 'KeyF') flashlightOn = !flashlightOn;
+        if (e.code === 'KeyM') { muted = !muted; if (masterGain) masterGain.gain.value = muted ? 0 : 0.4; }
+        if (e.code === 'KeyE' && Math.hypot(playerPos.x - bp.exitX, playerPos.z - bp.exitZ) < 2.7) { depth++; buildLevel(depth); }
+      } else if (gameState === 'paused' && (e.code === 'Escape' || e.code === 'KeyP')) {
+        setScreen('playing');
+      }
+    });
+    window.addEventListener('keyup', e => keys.delete(e.code));
+    document.addEventListener('pointerlockchange', () => { pointerLocked = document.pointerLockElement === renderer.domElement; });
+    renderer.domElement.addEventListener('mousedown', e => { if (gameState === 'playing') { initAudio(); dragging = true; lx = e.clientX; ly = e.clientY; if (!isSoftwareGl) renderer.domElement.requestPointerLock?.(); } });
+    window.addEventListener('mouseup', () => dragging = false);
+    document.addEventListener('mousemove', e => {
+      if (gameState !== 'playing') return;
+      if (pointerLocked) { yaw -= e.movementX * 0.0022; pitch = THREE.MathUtils.clamp(pitch - e.movementY * 0.0022, -1.25, 1.25); }
+      else if (dragging) { yaw -= (e.clientX - lx) * 0.003; pitch = THREE.MathUtils.clamp(pitch - (e.clientY - ly) * 0.003, -1.25, 1.25); lx = e.clientX; ly = e.clientY; }
+    });
+
+    buildLevel(1);
+    if (new URLSearchParams(location.search).get('autostart') === '1') startRun();
+
+    let last = performance.now(), total = 0;
+    function afterDraw(cb) {
+      const gl = renderer.getContext();
+      const sync = gl.fenceSync?.(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+      gl.flush();
+      const poll = () => {
+        if (sync && gl.getSyncParameter(sync, gl.SYNC_STATUS) === gl.UNSIGNALED) setTimeout(poll, 5);
+        else { if (sync) gl.deleteSync(sync); setTimeout(cb, 80); }
+      };
+      setTimeout(poll, 5);
+    }
+
+    function tick() {
+      const now = performance.now(), dt = Math.min((now - last) / 1000, 0.05); last = now; total += dt;
+      if (waterMat) waterMat.uniforms.uTime.value = total;
+      if (portalMat) portalMat.uniforms.uTime.value = total;
+      if (postPass) postPass.uniforms.uTime.value = total;
+      anchorMeshes.forEach(m => { if (m.visible) m.rotation.y += dt * 1.4; });
+
+      if (gameState === 'title') {
+        camera.position.set(bp.spawnX + 3.5 + Math.sin(total * 0.35) * 1.4, EYE_HEIGHT + 0.12, bp.spawnZ + Math.cos(total * 0.25) * 0.5);
+        camera.quaternion.setFromEuler(new THREE.Euler(0, -Math.PI / 2 + Math.sin(total * 0.2) * 0.16, 0, 'YXZ'));
+      } else if (gameState === 'playing') {
+        let f = 0, s = 0;
+        if (keys.has('KeyW') || keys.has('ArrowUp')) f += 1;
+        if (keys.has('KeyS') || keys.has('ArrowDown')) f -= 1;
+        if (keys.has('KeyD') || keys.has('ArrowRight')) s += 1;
+        if (keys.has('KeyA') || keys.has('ArrowLeft')) s -= 1;
+        if (keys.has('KeyQ')) yaw += dt * 1.8;
+        const moving = f !== 0 || s !== 0;
+        const sprint = moving && (keys.has('ShiftLeft') || keys.has('ShiftRight')) && stamina > 3;
+        stamina = sprint ? Math.max(0, stamina - dt * 24) : Math.min(100, stamina + dt * (moving ? 14 : 24));
+        if (moving) {
+          const fwd = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
+          const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
+          const dir = new THREE.Vector3().addScaledVector(fwd, f).addScaledVector(right, s).normalize();
+          const spd = sprint ? 7.0 : 4.5;
+          const [nx, nz] = collide(playerPos.x + dir.x * spd * dt, playerPos.z + dir.z * spd * dt);
+          distMeters += Math.hypot(nx - playerPos.x, nz - playerPos.z);
+          playerPos.x = nx; playerPos.z = nz;
+        }
+        anchors.forEach((a, idx) => {
+          if (!a.collected && Math.hypot(playerPos.x - a.x, playerPos.z - a.z) < 1.65) {
+            a.collected = true; anchorsRun++; anchorsLevel++; coherence = Math.min(100, coherence + 25);
+            anchorMeshes[idx].visible = false;
+          }
+        });
+        const dExit = Math.hypot(playerPos.x - bp.exitX, playerPos.z - bp.exitZ);
+        document.getElementById('exit-prompt').classList.toggle('hidden', dExit >= 2.7);
+        if (dExit < 1.35) { depth++; buildLevel(depth); }
+        camera.position.copy(playerPos);
+        camera.quaternion.setFromEuler(new THREE.Euler(pitch, yaw, 0, 'YXZ'));
+        document.getElementById('hud-anchors').textContent = anchorsLevel + '/' + anchors.length;
+        document.getElementById('hud-dist').textContent = Math.round(distMeters) + ' m';
+        document.getElementById('hud-coh-val').textContent = Math.round(coherence) + '%';
+        document.getElementById('hud-coh-bar').style.width = coherence + '%';
+        document.getElementById('hud-stam-val').textContent = Math.round(stamina) + '%';
+        document.getElementById('hud-stam-bar').style.width = stamina + '%';
+      }
+
+      flashlight.intensity = flashlightOn ? 3.6 : 0;
+      flashlight.position.copy(camera.position);
+      const look = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
+      flashTarget.position.copy(camera.position).addScaledVector(look, 8);
+
+      if (!isSoftwareGl && composer && selectedQuality !== 'performance') composer.render();
+      else renderer.render(scene, camera);
+
+      if (isSoftwareGl) afterDraw(tick);
+      else requestAnimationFrame(tick);
+    }
+    if (isSoftwareGl) setTimeout(tick, 16); else requestAnimationFrame(tick);
   </script>
 </body>
 </html>
